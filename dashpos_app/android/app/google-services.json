@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "260806507973",
+    "project_id": "dashpos-5f9ae",
+    "storage_bucket": "dashpos-5f9ae.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:260806507973:android:efc20c31643398d0051fac",
+        "android_client_info": {
+          "package_name": "com.example.dashpos_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCOFXF8TjtY1AI3PtyBu2Trt7RQOQaI3-o"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

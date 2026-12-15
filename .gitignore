@@ -1,0 +1,30 @@
+# Python / FastAPI
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.env
+.env.*
+
+# Firebase / GCP Secrets (nunca subir credenciales privadas)
+*firebase-adminsdk*.json
+*service-account*.json
+
+# Flutter / Dart
+.dart_tool/
+.packages
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+**/android/app/debug/
+**/android/app/release/
+
+# IDEs / OS
+.vscode/
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+sdap-template-main.zip

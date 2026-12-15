@@ -1,0 +1,25 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function belongsToBusiness(businessId) {
+      return isAuthenticated() && request.auth.token.businessId == businessId;
+    }
+
+    function isAdmin(businessId) {
+      return belongsToBusiness(businessId) && request.auth.token.role == 'ADMIN';
+    }
+
+    match /businesses/{businessId}/{document=**} {
+      allow read, write: if belongsToBusiness(businessId);
+    }
+
+    match /businesses/{businessId}/dashboard_configs/{config} {
+      allow read, write: if isAdmin(businessId);
+    }
+  }
+}
