@@ -13,7 +13,7 @@
 | **Fase 1:** *Human-AI Inception* (Dialéctica) | ✅ Completada | 2026-11-22 | Definición del Objetivo Emergente de DashPos |
 | **Fase 2:** Cristalización y Refinamiento Capa 0 | ✅ Completada | 2026-11-23 / 2026-11-25 | 6 archivos inmutables en `.sdap/` |
 | **Fase 3:** Estructuración Capa 1 (Contexto Vivo) | ✅ Completada | 2026-11-25 | 15 archivos operativos en `docs/ai/` |
-| **Fase 4:** Ejecución Atómica y *Reverse Sync* | 🔄 En progreso (Hito 4.1 completado) | 2026-12-08 | `dashpos_app/` (Flutter) + `dashpos_backend/` (FastAPI) |
+| **Fase 4:** Ejecución Atómica y *Reverse Sync* | 🔄 En progreso (Hito 4.2 completado) | 2026-12-15 | `dashpos_app/` (Flutter) + `dashpos_backend/` (FastAPI) |
 
 ---
 
@@ -84,7 +84,7 @@
 ### Fase 4 — Ejecución Atómica Multidimensional (Próxima / Pendiente)
 - **Hitos planificados:**
   - [x] **Hito 4.1 — Scaffolding Base:** Inicializar `dashpos_app/` (Flutter Web + Mobile) y `dashpos_backend/` (FastAPI) con `core/theme`, `core/router` y estructura de carpetas.
-  - [ ] **Hito 4.2 — Módulo `auth`:** Onboarding de negocio + branding (`CU-01`), Login (`CU-02`), códigos de invitación y registro de cajero (`CU-03`, `CU-04`, `IF-06`), y reglas de seguridad Firestore.
+  - [x] **Hito 4.2 — Módulo `auth`:** Onboarding de negocio + branding (`CU-01`), Login (`CU-02`), códigos de invitación y registro de cajero (`CU-03` pendiente en `SCR-13` / Hito 4.5, `CU-04` e `IF-06` completados), y reglas de seguridad Firestore.
   - [ ] **Hito 4.3 — Módulo `inventory`:** CRUD de productos y categorías (`CU-05`–`CU-07`), registro de lotes (`CU-08`, `IF-03`), transferencias Trastienda → Estante (`CU-09`) y vista de rentabilidad (`CU-10`).
   - [ ] **Hito 4.4 — Módulo `pos`:** Escáner SKU, carrito editable (`CU-11`, `CU-12`), *Price Check* (`CU-13`), confirmación atómica (`CU-14`, `IF-01`), cancelación (`CU-15`), ticket digital (`CU-16`), historial (`CU-17`) y alerta FCM (`CU-22`, `IF-02`).
   - [ ] **Hito 4.5 — Backend FastAPI & Módulo `dashboard`:** Servicios Pandas/Plotly/ReportLab (`/analytics`, `/pdf`, `/notify-stock`), UI de KPIs + 3 gráficas configurables (`CU-18`–`CU-20`, `IF-04`), exportación PDF (`CU-21`, `IF-05`) y ajustes de negocio (`settings`).
@@ -120,3 +120,25 @@
   - **`DATA_MINDMAP.md`:** Se extendió `ChartSlotConfig` (`WATERFALL`, `PARETO`, `HEATMAP`, `TREEMAP` y sus `dataType`), `AnalyticsRequestDTO` (branding + `includeInsights`) y `AnalyticsResponseDTO` (KPIs comparativos con `previousValue`, `deltaPercent`, `trend` + lista `insights[]` + `insightNote` por gráfica).
   - **`SCREEN_FLOW.md` & `05-ui-patterns.md`:** Se definió `SCR-10` como *Executive Cockpit* responsive (Web `4×1` + Mobile `2×2`), panel `SmartInsightsPanel` y `BS-03` con plantillas guiadas por preguntas de negocio.
   - **`USE_CASES.md`, `INTERFACE_FLOW.md` & `07-services-layer.md`:** Se actualizaron `CU-18`, `CU-21`, `IF-04`, `IF-05`, `AnalyticsService` y `PdfService` para soportar comparativas entre períodos, generación de insights y reportes PDF ejecutivos.
+
+
+---
+
+### Hito 4.2 — Módulo `auth` Completo (2026-12-15)
+- **Qué se agregó (`dashpos_app/lib/features/auth/`):**
+  - **Capa Domain:**
+    - Entidades inmutables (`Equatable`): `BusinessEntity` (`CashierHistoryPeriod`), `UserEntity` (`UserRole`), `InvitationCodeEntity` (`InvitationCodeStatus`, validación de TTL de 7 días) y `AuthSessionEntity`.
+    - Contrato `AuthRepository` y 6 casos de uso atómicos: `GetCurrentSessionUseCase`, `LoginUseCase`, `RegisterBusinessUseCase`, `ValidateInvitationCodeUseCase`, `RegisterCashierUseCase` y `LogoutUseCase`.
+  - **Capa Data:**
+    - Modelos Firestore (`BusinessModel`, `UserModel`, `InvitationCodeModel`).
+    - `AuthRemoteDataSourceImpl` (Firebase Auth + transacciones/batches en Firestore multi-tenant, creación inicial de `dashboard_configs/default`, validación `collectionGroup` de códigos `PENDING` y rollback si falla la escritura tras crear usuario en Auth) y `AuthRepositoryImpl`.
+  - **Capa Presentation (`AuthBloc` + UI):**
+    - `AuthBloc`, `AuthEvent`, `AuthState` (preservación de `validatedCode` en errores de `SCR-04`).
+    - Widgets reutilizables: `BrandHeader`, `AuthErrorBanner` y `BrandColorPicker` (con `brandPrimarySwatches` / `brandSecondarySwatches` agregados a `AppColors`).
+    - Pantallas reales: `SplashPage` (`SCR-00`), `WelcomePage` (`SCR-01` responsive Mobile + Web), `LoginPage` (`SCR-02`), `OnboardingPage` (`SCR-03` con selector de moneda y vista previa en vivo de branding) y `RegisterCashierPage` (`SCR-04` en 2 pasos).
+  - **Integración, Seguridad y Pruebas:**
+    - Conexión reactiva de `AuthBloc` en `dashpos_app/lib/main.dart` (tema dinámico por `primaryColor`/`secondaryColor` de `BusinessEntity`) y `dashpos_app/lib/core/router/app_router.dart`.
+    - Actualización de `firestore.rules` para soportar `CU-01`, consulta `collectionGroup` en `CU-02` y validación/canje atómico de códigos en `CU-04` (`IF-06`) manteniendo aislamiento por `businessId`.
+    - Pruebas unitarias/BLoC y de widgets (`dashpos_app/test/features/auth/presentation/bloc/auth_bloc_test.dart` y `dashpos_app/test/widget_test.dart`: 9/9 pruebas pasando).
+- **Qué se dejó pendiente para su hito correspondiente:**
+  - Generación de códigos de invitación (`CU-03` en `SCR-13`) dentro del módulo `settings` (Hito 4.5).

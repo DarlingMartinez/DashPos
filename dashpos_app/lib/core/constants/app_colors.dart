@@ -13,6 +13,25 @@ abstract final class AppColors {
   static const Color surface = Color(0xFFFFFFFF);
   static const Color border = Color(0xFFDDE3EA);
 
+  /// Paleta curada de colores de marca disponibles en Onboarding (R-22).
+  static const List<String> brandPrimarySwatches = <String>[
+    '#1E3A5F',
+    '#1B4332',
+    '#4A154B',
+    '#7F1D1D',
+    '#1E293B',
+    '#0F4C81',
+  ];
+
+  static const List<String> brandSecondarySwatches = <String>[
+    '#2E86AB',
+    '#17A589',
+    '#2D6A4F',
+    '#9B2C2C',
+    '#0284C7',
+    '#6D28D9',
+  ];
+
   /// Convierte un código hex (#RRGGBB o RRGGBB) opcional en [Color].
   /// Retorna [fallback] si el valor es nulo o inválido.
   static Color resolveBrandColor(String? hex, Color fallback) {

@@ -1,27 +1,63 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 
 import 'package:dashpos_app/core/constants/app_colors.dart';
 import 'package:dashpos_app/core/router/app_router.dart';
 import 'package:dashpos_app/core/router/app_routes.dart';
+import 'package:dashpos_app/features/auth/domain/entities/auth_session_entity.dart';
+import 'package:dashpos_app/features/auth/domain/entities/business_entity.dart';
+import 'package:dashpos_app/features/auth/domain/entities/user_entity.dart';
+import 'package:dashpos_app/features/auth/domain/repositories/auth_repository.dart';
+import 'package:dashpos_app/features/auth/domain/use_cases/get_current_session_use_case.dart';
+import 'package:dashpos_app/features/auth/domain/use_cases/login_use_case.dart';
+import 'package:dashpos_app/features/auth/domain/use_cases/logout_use_case.dart';
+import 'package:dashpos_app/features/auth/domain/use_cases/register_business_use_case.dart';
+import 'package:dashpos_app/features/auth/domain/use_cases/register_cashier_use_case.dart';
+import 'package:dashpos_app/features/auth/domain/use_cases/validate_invitation_code_use_case.dart';
+import 'package:dashpos_app/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:dashpos_app/features/auth/presentation/bloc/auth_event.dart';
 import 'package:dashpos_app/main.dart';
 
+class _MockAuthRepository extends Mock implements AuthRepository {}
+
+AuthBloc _createTestAuthBloc(AuthRepository repository) {
+  return AuthBloc(
+    getCurrentSessionUseCase: GetCurrentSessionUseCase(repository),
+    loginUseCase: LoginUseCase(repository),
+    registerBusinessUseCase: RegisterBusinessUseCase(repository),
+    validateInvitationCodeUseCase: ValidateInvitationCodeUseCase(repository),
+    registerCashierUseCase: RegisterCashierUseCase(repository),
+    logoutUseCase: LogoutUseCase(repository),
+  );
+}
+
 void main() {
-  testWidgets('DashPosApp arranca en SCR-00 y navega a SCR-01', (
+  testWidgets('DashPosApp muestra WelcomePage y navega a LoginPage', (
     WidgetTester tester,
   ) async {
-    final appRouter = AppRouter();
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(DashPosApp(appRouter: appRouter));
-    await tester.pumpAndSettle();
+    final repo = _MockAuthRepository();
+    when(() => repo.getCurrentSession()).thenAnswer((_) async => null);
+    final authBloc = _createTestAuthBloc(repo)..add(const AuthCheckRequested());
+    addTearDown(authBloc.close);
 
-    expect(find.text('SCR-00'), findsOneWidget);
+    await tester.pumpWidget(DashPosApp(authBloc: authBloc));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
 
-    await tester.tap(find.text('Continuar'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('SCR-01'), findsOneWidget);
+    expect(find.text('DashPos'), findsOneWidget);
     expect(find.text('Tengo cuenta'), findsOneWidget);
+
+    await tester.tap(find.text('Tengo cuenta'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+
+    expect(find.text('Ingresa a tu cuenta'), findsOneWidget);
   });
 
   test('AppColors resuelve branding personalizado y usa fallback seguro', () {
@@ -35,19 +71,46 @@ void main() {
     );
   });
 
-  testWidgets('AppRouter redirige cajero fuera de rutas admin', (
+  testWidgets('AppRouter redirige cajero fuera de rutas admin hacia POS', (
     WidgetTester tester,
   ) async {
-    final notifier = ValueNotifier<RouterAuthState>(
-      const RouterAuthState(isAuthenticated: true, role: 'CASHIER'),
+    final repo = _MockAuthRepository();
+    final now = DateTime(2026, 12, 15);
+    final session = AuthSessionEntity(
+      user: UserEntity(
+        userId: 'u-1',
+        businessId: 'b-1',
+        email: 'cajero@dashpos.com',
+        displayName: 'Cajero Test',
+        role: UserRole.cashier,
+        createdAt: now,
+      ),
+      business: BusinessEntity(
+        businessId: 'b-1',
+        name: 'Tienda Demo',
+        adminUserId: 'admin-1',
+        createdAt: now,
+      ),
     );
-    final appRouter = AppRouter(authNotifier: notifier);
+    when(() => repo.getCurrentSession()).thenAnswer((_) async => session);
 
-    await tester.pumpWidget(DashPosApp(appRouter: appRouter));
-    await tester.pumpAndSettle();
+    final authBloc = _createTestAuthBloc(repo)..add(const AuthCheckRequested());
+    addTearDown(authBloc.close);
+    final appRouter = AppRouter(
+      authNotifier: ValueNotifier<RouterAuthState>(
+        const RouterAuthState(isAuthenticated: true, role: 'CASHIER'),
+      ),
+    );
+
+    await tester.pumpWidget(
+      DashPosApp(authBloc: authBloc, appRouter: appRouter),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
 
     appRouter.router.go(AppRoutes.adminInventory);
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
 
     expect(find.text('SCR-15'), findsOneWidget);
   });
